@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DNS Security Checker</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+<h1>DNS Security Checker <small>v1</small></h1>
+
+<div class="warning">
+⚠️ <strong>Legal warning:</strong> only check domains <strong>you own</strong>
+or have <strong>written permission</strong> to test. This tool only reads
+public DNS records (passive lookups) — it contains no exploit code and
+never attacks anything.
+</div>
+
+{% if message %}<div class="message">{{ message }}</div>{% endif %}
+
+<div class="card">
+  <h2>Check a domain</h2>
+  <form action="{{ url_for('check') }}" method="post">
+    <input type="text" name="domain" placeholder="example: hjwmedia.com">
+    <button type="submit">Check DNS security</button>
+  </form>
+  <form action="{{ url_for('check') }}" method="post" style="display:inline">
+    <input type="hidden" name="demo" value="1">
+    <button type="submit">Try the demo domain</button>
+  </form>
+</div>
+
+{% if result %}
+<div class="card">
+  <h2>{{ result.domain }} — Score: {{ result.score }}/100 (grade {{ result.grade }})</h2>
+  <div class="bar-wrap"><div class="bar" style="width: {{ result.score }}%"></div></div>
+  <p class="sub">Checked: {{ result.checked_at }} |
+     {{ result.checks|selectattr('status', 'equalto', 'pass')|list|length }} / {{ result.checks|length }} checks passed</p>
+  <table>
+    <tr><th>Check</th><th>Result</th><th>Points</th><th>Detail</th><th>Fix</th></tr>
+    {% for c in result.checks %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td class="sev-{{ 'HIGH' if c.status=='fail' else 'MEDIUM' if c.status=='warn' else 'LOW' }}">{{ c.status|upper }}</td>
+      <td>{{ c.points }}/{{ c.max_points }}</td>
+      <td>{{ c.detail }}</td>
+      <td>{{ c.fix or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><a class="btn" href="{{ url_for('report', check_id=check_id) }}">Download Markdown report</a></p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Past checks ({{ stats.total }})</h2>
+  <p class="sub">Average score: {{ stats.average_score if stats.average_score is not none else '—' }} |
+     Best score: {{ stats.best_score if stats.best_score is not none else '—' }}</p>
+  {% if history %}
+  <table>
+    <tr><th>Domain</th><th>Score</th><th>Grade</th><th>Checked</th></tr>
+    {% for h in history %}
+    <tr>
+      <td><a href="{{ url_for('check_detail', check_id=h.id) }}">{{ h.domain }}</a></td>
+      <td>{{ h.score }}/100</td>
+      <td>{{ h.grade }}</td>
+      <td>{{ h.created_at }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">No checks yet — try the demo domain above.</p>
+  {% endif %}
+</div>
+
+<div class="signature">
+  <img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed">
+  <p>BY: KADIM Mohamed</p>
+</div>
+</main>
+</body>
+</html>

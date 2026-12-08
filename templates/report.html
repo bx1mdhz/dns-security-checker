@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DNS check — {{ result.domain }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+<h1>{{ result.domain }} <small>Score: {{ result.score }}/100 (grade {{ result.grade }})</small></h1>
+<p><a href="{{ url_for('index') }}">← Back to checker</a></p>
+
+<div class="card">
+  <div class="bar-wrap"><div class="bar" style="width: {{ result.score }}%"></div></div>
+  <p class="sub">Checked: {{ result.checked_at }}</p>
+  <table>
+    <tr><th>Check</th><th>Result</th><th>Points</th><th>Detail</th><th>Fix</th></tr>
+    {% for c in result.checks %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td class="sev-{{ 'HIGH' if c.status=='fail' else 'MEDIUM' if c.status=='warn' else 'LOW' }}">{{ c.status|upper }}</td>
+      <td>{{ c.points }}/{{ c.max_points }}</td>
+      <td>{{ c.detail }}</td>
+      <td>{{ c.fix or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><a class="btn" href="{{ url_for('report', check_id=check_id) }}">Download Markdown report</a></p>
+</div>
+
+<div class="card">
+  <h2>What to fix</h2>
+  {% set fixes = result.checks|selectattr('fix')|list %}
+  {% if fixes %}
+  <ul>
+    {% for c in fixes %}
+    <li><strong>{{ c.name }}:</strong> {{ c.fix }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Nothing to fix — all checks passed.</p>
+  {% endif %}
+</div>
+
+<div class="signature">
+  <img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed">
+  <p>BY: KADIM Mohamed</p>
+</div>
+</main>
+</body>
+</html>
